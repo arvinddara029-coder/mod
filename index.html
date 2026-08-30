@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ludo Master Admin Control Panel</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- Firebase App & Database Scripts -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+    <style>
+        :root {
+            --bg-primary: #0b0f19;
+            --bg-secondary: #131b2e;
+            --bg-card: rgba(22, 32, 54, 0.75);
+            --bg-card-hover: rgba(30, 43, 73, 0.85);
+            --accent-blue: #3b82f6;
+            --accent-cyan: #06b6d4;
+            --accent-green: #10b981;
+            --accent-yellow: #f59e0b;
+            --accent-red: #ef4444;
+            --accent-purple: #8b5cf6;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --border-glow: rgba(59, 130, 246, 0.35);
+            --radius-md: 14px;
+            --radius-lg: 20px;
+            --font-sans: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(59, 130, 246, 0.12) 0%, transparent 40%),
+                radial-gradient(circle at 85% 85%, rgba(139, 92, 246, 0.12) 0%, transparent 40%);
+        }
+
+        /* --- Auth Modal Overlay --- */
+        #authOverlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(11, 15, 25, 0.94);
+            backdrop-filter: blur(16px);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        #authOverlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .auth-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px var(--border-glow);
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 420px;
+            padding: 2.5rem;
+            text-align: center;
+        }
+
+        .auth-logo {
+            width: 68px;
+            height: 68px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            border-radius: 18px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 10px 25px rgba(59, 130, 246, 0.4);
+        }
+
+        .auth-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            margin-bottom: 0.5rem;
+        }
+
+        .auth-subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-bottom: 2rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+            text-align: left;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            margin-bottom: 0.4rem;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.85rem 1.1rem;
+            background: rgba(11, 15, 25, 0.7);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            color: #fff;
+            font-family: var(--font-sans);
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .form-input:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 0.9rem;
+            margin-top: 1rem;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            border: none;
+            border-radius: var(--radius-md);
+            color: white;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 8px 20px rgba(59, 130, 246, 0.35);
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 25px rgba(59, 130, 246, 0.5);
+        }
+
+        /* --- Header Navigation --- */
+        header {
+            background: rgba(19, 27, 46, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand-container {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .brand-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #ef4444, #f59e0b, #10b981, #3b82f6);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            color: white;
+        }
+
+        .brand-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .brand-badge {
+            font-size: 0.7rem;
+            padding: 0.2rem 0.5rem;
+            background: rgba(59, 130, 246, 0.2);
+            color: var(--accent-blue);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            border-radius: 6px;
+            font-family: var(--font-mono);
+            font-weight: 600;
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .conn-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            padding: 0.4rem 0.85rem;
+            border-radius: 20px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.25);
+            color: var(--accent-green);
+        }
+
+        .conn-status.disconnected {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: rgba(239, 68, 68, 0.25);
+            color: var(--accent-red);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background-color: currentColor;
+            border-radius: 50%;
+            box-shadow: 0 0 8px currentColor;
+        }
+
+        .btn-icon {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-icon:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        /* --- Main Layout Grid --- */
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1.5rem;
+            display: grid;
+            grid-template-columns: 360px 1fr;
+            gap: 1.5rem;
+            flex: 1;
+            width: 100%;
+        }
+
+        @media (max-width: 1024px) {
+            .dashboard-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* --- Cards & Panels --- */
+        .card {
+            background: var(--bg-card);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.25rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .card-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .card-title i {
+            color: var(--accent-blue);
+        }
+
+        /* --- Device List View --- */
+        .device-search {
+            margin-bottom: 1rem;
+            position: relative;
+        }
+
+        .device-search input {
+            width: 100%;
+            padding: 0.65rem 1rem 0.65rem 2.25rem;
+            background: rgba(11, 15, 25, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            color: white;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            outline: none;
+        }
+
+        .device-search i {
+            position: absolute;
+            left: 0.85rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .device-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            max-height: 480px;
+            overflow-y: auto;
+            padding-right: 0.25rem;
+        }
+
+        .device-list::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .device-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+        }
+
+        .device-item {
+            background: rgba(19, 27, 46, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .device-item:hover {
+            background: var(--bg-card-hover);
+            border-color: rgba(59, 130, 246, 0.4);
+            transform: translateY(-1px);
+        }
+
+        .device-item.active {
+            border-color: var(--accent-blue);
+            background: rgba(59, 130, 246, 0.15);
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.2);
+        }
+
+        .device-item-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.4rem;
+        }
+
+        .device-token {
+            font-family: var(--font-mono);
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .device-model {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .device-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 0.6rem;
+            padding-top: 0.5rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .pill-badge {
+            padding: 0.15rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-red { background: rgba(239, 68, 68, 0.2); color: var(--accent-red); }
+        .badge-yellow { background: rgba(245, 158, 11, 0.2); color: var(--accent-yellow); }
+        .badge-green { background: rgba(16, 185, 129, 0.2); color: var(--accent-green); }
+        .badge-blue { background: rgba(59, 130, 246, 0.2); color: var(--accent-blue); }
+
+        /* --- Dice Controller & Live Mods --- */
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .controls-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .dice-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.85rem;
+            margin-top: 1rem;
+        }
+
+        .dice-btn {
+            background: rgba(19, 27, 46, 0.8);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 1.25rem 0.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            color: white;
+        }
+
+        .dice-btn i {
+            font-size: 2rem;
+            color: var(--accent-blue);
+            transition: all 0.2s;
+        }
+
+        .dice-btn span {
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .dice-btn:hover {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.25), rgba(139, 92, 246, 0.25));
+            border-color: var(--accent-blue);
+            transform: scale(1.04);
+            box-shadow: 0 8px 20px rgba(59, 130, 246, 0.3);
+        }
+
+        .dice-btn:active {
+            transform: scale(0.96);
+        }
+
+        /* --- Mod Toggles --- */
+        .toggle-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .toggle-item {
+            background: rgba(19, 27, 46, 0.6);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 1rem 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .toggle-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .toggle-label {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .toggle-desc {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 26px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 1px solid var(--border-color);
+            transition: .3s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-purple));
+            border-color: var(--accent-blue);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(22px);
+        }
+
+        /* --- Responsive CSS Ludo Board Preview (vmin & aspect-ratio) --- */
+        .board-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            background: rgba(11, 15, 25, 0.5);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            margin-top: 1rem;
+        }
+
+        .responsive-ludo-board {
+            /* Fully responsive with vmin & aspect-ratio */
+            width: min(100%, 420px, 65vmin);
+            aspect-ratio: 1 / 1;
+            display: grid;
+            grid-template-columns: repeat(15, 1fr);
+            grid-template-rows: repeat(15, 1fr);
+            background: #fff;
+            border: 4px solid #1e293b;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+        }
+
+        .board-quad {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .quad-red { grid-column: 1 / 7; grid-row: 1 / 7; background: #e11d48; }
+        .quad-green { grid-column: 10 / 16; grid-row: 1 / 7; background: #16a34a; }
+        .quad-blue { grid-column: 1 / 7; grid-row: 10 / 16; background: #2563eb; }
+        .quad-yellow { grid-column: 10 / 16; grid-row: 10 / 16; background: #eab308; }
+        .quad-center { 
+            grid-column: 7 / 10; 
+            grid-row: 7 / 10; 
+            background: conic-gradient(#16a34a 0deg 90deg, #eab308 90deg 180deg, #2563eb 180deg 270deg, #e11d48 270deg 360deg);
+        }
+
+        .inner-box {
+            width: 70%;
+            height: 70%;
+            background: #fff;
+            border-radius: 8px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 12%;
+            padding: 10%;
+        }
+
+        .inner-dot {
+            border-radius: 50%;
+        }
+
+        .dot-red { background: #e11d48; }
+        .dot-green { background: #16a34a; }
+        .dot-blue { background: #2563eb; }
+        .dot-yellow { background: #eab308; }
+
+        /* --- Rules & Live Telemetry Panel --- */
+        .telemetry-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 0.85rem;
+            margin-top: 1rem;
+        }
+
+        .telemetry-card {
+            background: rgba(19, 27, 46, 0.7);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 0.85rem;
+            text-align: center;
+        }
+
+        .telemetry-val {
+            font-family: var(--font-mono);
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: #fff;
+            margin-top: 0.25rem;
+        }
+
+        .telemetry-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Toast notification */
+        #adminToast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: rgba(19, 27, 46, 0.95);
+            border: 1px solid var(--accent-blue);
+            color: #fff;
+            padding: 0.85rem 1.5rem;
+            border-radius: var(--radius-md);
+            font-size: 0.9rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 15px rgba(59, 130, 246, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            z-index: 10000;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            pointer-events: none;
+        }
+
+        #adminToast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Master Admin Auth Overlay -->
+    <div id="authOverlay">
+        <div class="auth-card">
+            <div class="auth-logo">
+                <i class="fa-solid fa-chess-knight"></i>
+            </div>
+            <h2 class="auth-title">Admin Control Panel</h2>
+            <p class="auth-subtitle">Enter Master Admin credentials to access live game engine controls</p>
+            <form id="authForm" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label class="form-label">Username</label>
+                    <input type="text" id="usernameInput" class="form-input" placeholder="arvindbishnoi" value="arvindbishnoi" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    <input type="password" id="passwordInput" class="form-input" placeholder="admin" value="admin" required>
+                </div>
+                <button type="submit" class="btn-submit">
+                    <i class="fa-solid fa-shield-halved" style="margin-right: 6px;"></i> Authenticate Session
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Header Navigation -->
+    <header>
+        <div class="brand-container">
+            <div class="brand-icon">
+                <i class="fa-solid fa-dice-d6"></i>
+            </div>
+            <div>
+                <div class="brand-title">Ludo Live Control Hub</div>
+                <span class="brand-badge">REALTIME ADB BRIDGE</span>
+            </div>
+        </div>
+
+        <div class="nav-actions">
+            <div id="connBadge" class="conn-status">
+                <div class="status-dot"></div>
+                <span id="connText">Firebase Connected</span>
+            </div>
+            <button class="btn-icon" title="Refresh Connections" onclick="loadDevices()">
+                <i class="fa-solid fa-rotate-right"></i>
+            </button>
+            <button class="btn-icon" title="Logout" onclick="logout()">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Dashboard Body -->
+    <div class="dashboard-container">
+        <!-- Sidebar: Active Devices & Tokens -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <i class="fa-solid fa-mobile-screen"></i> Active Devices
+                </div>
+                <span id="deviceCount" class="pill-badge" style="background: rgba(59, 130, 246, 0.2); color: var(--accent-blue);">0 Online</span>
+            </div>
+
+            <div class="device-search">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="searchInput" placeholder="Filter by ADB Token..." oninput="filterDevices()">
+            </div>
+
+            <div class="device-list" id="deviceListContainer">
+                <div style="text-align: center; color: var(--text-muted); padding: 2rem 1rem; font-size: 0.85rem;">
+                    <i class="fa-solid fa-satellite-dish" style="font-size: 1.5rem; margin-bottom: 0.5rem; display: block; opacity: 0.5;"></i>
+                    Listening for active Android devices...<br>
+                    <small style="opacity: 0.7;">Tap version text 3 times in app to register</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Controls & Game State -->
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+            <!-- Selected Device Live Control -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i class="fa-solid fa-gamepad"></i> Realtime Dice Manipulation
+                    </div>
+                    <div id="selectedTargetBadge" style="font-family: var(--font-mono); font-size: 0.85rem; color: var(--accent-cyan);">
+                        Target: <span id="currentTargetToken">Select Device</span>
+                    </div>
+                </div>
+
+                <div class="controls-grid">
+                    <!-- Forced Dice Action -->
+                    <div>
+                        <div style="font-size: 0.9rem; font-weight: 600; margin-bottom: 0.25rem;">
+                            Force Next Dice Roll (1-6)
+                        </div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">
+                            Instantly overrides the client's dice generator for the next turn.
+                        </div>
+
+                        <div class="dice-grid">
+                            <button class="dice-btn" onclick="forceDiceValue(1)">
+                                <i class="fa-solid fa-dice-one"></i>
+                                <span>ROLL 1</span>
+                            </button>
+                            <button class="dice-btn" onclick="forceDiceValue(2)">
+                                <i class="fa-solid fa-dice-two"></i>
+                                <span>ROLL 2</span>
+                            </button>
+                            <button class="dice-btn" onclick="forceDiceValue(3)">
+                                <i class="fa-solid fa-dice-three"></i>
+                                <span>ROLL 3</span>
+                            </button>
+                            <button class="dice-btn" onclick="forceDiceValue(4)">
+                                <i class="fa-solid fa-dice-four"></i>
+                                <span>ROLL 4</span>
+                            </button>
+                            <button class="dice-btn" onclick="forceDiceValue(5)">
+                                <i class="fa-solid fa-dice-five"></i>
+                                <span>ROLL 5</span>
+                            </button>
+                            <button class="dice-btn" onclick="forceDiceValue(6)">
+                                <i class="fa-solid fa-dice-six" style="color: var(--accent-green);"></i>
+                                <span>ROLL 6</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Super Mods & Toggles -->
+                    <div>
+                        <div style="font-size: 0.9rem; font-weight: 600; margin-bottom: 0.25rem;">
+                            Game Engine & Rule Flags
+                        </div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">
+                            Toggle anti-cheat constraints and automatic winning rolls.
+                        </div>
+
+                        <div class="toggle-list">
+                            <div class="toggle-item">
+                                <div class="toggle-info">
+                                    <div class="toggle-label">Anti-Cheat Dice Logic</div>
+                                    <div class="toggle-desc">Restricts third consecutive 6 to random 1-5</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="toggleAntiCheat" checked onchange="updateModToggle('antiCheat', this.checked)">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+
+                            <div class="toggle-item">
+                                <div class="toggle-info">
+                                    <div class="toggle-label">Auto 6 (Always 6)</div>
+                                    <div class="toggle-desc">Forces all incoming rolls to 6 indefinitely</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="toggleAutoSix" onchange="updateModToggle('autoSix', this.checked)">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Telemetry Section -->
+                <div class="telemetry-grid">
+                    <div class="telemetry-card">
+                        <div class="telemetry-label">Active Color</div>
+                        <div class="telemetry-val" id="telActiveColor" style="color: var(--accent-red);">RED</div>
+                    </div>
+                    <div class="telemetry-card">
+                        <div class="telemetry-label">Last Roll</div>
+                        <div class="telemetry-val" id="telLastRoll">6</div>
+                    </div>
+                    <div class="telemetry-card">
+                        <div class="telemetry-label">Game Mode</div>
+                        <div class="telemetry-val" id="telGameMode" style="font-size: 1rem;">Friends (2v2)</div>
+                    </div>
+                    <div class="telemetry-card">
+                        <div class="telemetry-label">Token Speed</div>
+                        <div class="telemetry-val" style="color: var(--accent-green);">Normal (320ms)</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Responsive CSS Ludo Board Preview -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i class="fa-solid fa-table-cells-large"></i> Responsive Ludo Board Preview
+                    </div>
+                    <span style="font-size: 0.75rem; color: var(--text-muted);">
+                        Rendered with CSS <code style="font-family: var(--font-mono); color: var(--accent-cyan);">vmin</code> & <code style="font-family: var(--font-mono); color: var(--accent-cyan);">aspect-ratio</code>
+                    </span>
+                </div>
+
+                <div class="board-wrapper">
+                    <div class="responsive-ludo-board">
+                        <div class="board-quad quad-red">
+                            <div class="inner-box">
+                                <div class="inner-dot dot-red"></div>
+                                <div class="inner-dot dot-red"></div>
+                                <div class="inner-dot dot-red"></div>
+                                <div class="inner-dot dot-red"></div>
+                            </div>
+                        </div>
+                        <div class="board-quad quad-green">
+                            <div class="inner-box">
+                                <div class="inner-dot dot-green"></div>
+                                <div class="inner-dot dot-green"></div>
+                                <div class="inner-dot dot-green"></div>
+                                <div class="inner-dot dot-green"></div>
+                            </div>
+                        </div>
+                        <div class="board-quad quad-center"></div>
+                        <div class="board-quad quad-blue">
+                            <div class="inner-box">
+                                <div class="inner-dot dot-blue"></div>
+                                <div class="inner-dot dot-blue"></div>
+                                <div class="inner-dot dot-blue"></div>
+                                <div class="inner-dot dot-blue"></div>
+                            </div>
+                        </div>
+                        <div class="board-quad quad-yellow">
+                            <div class="inner-box">
+                                <div class="inner-dot dot-yellow"></div>
+                                <div class="inner-dot dot-yellow"></div>
+                                <div class="inner-dot dot-yellow"></div>
+                                <div class="inner-dot dot-yellow"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Action Toast -->
+    <div id="adminToast">
+        <i class="fa-solid fa-circle-check" style="color: var(--accent-green);"></i>
+        <span id="toastMessage">Action executed successfully</span>
+    </div>
+
+    <script>
+        // Master Admin Credentials
+        const ADMIN_USER = 'arvindbishnoi';
+        const ADMIN_PASS = 'admin';
+
+        // Firebase Configuration (from google-services.json)
+        const firebaseConfig = {
+            projectId: "king-8ce1b",
+            apiKey: "AIzaSyDEOJ9wgw8ms2iTjs2vrBqIdqYhamxonDs",
+            databaseURL: "https://king-8ce1b-default-rtdb.firebaseio.com",
+            appId: "1:890318744054:android:17289b77bd3ce65b3e7fd7"
+        };
+
+        let database = null;
+        let selectedDeviceToken = null;
+        let devicesData = {};
+
+        // Initialization
+        window.addEventListener('DOMContentLoaded', () => {
+            checkAuth();
+            initFirebase();
+        });
+
+        function checkAuth() {
+            const isAuth = sessionStorage.getItem('admin_authenticated');
+            if (isAuth === 'true') {
+                document.getElementById('authOverlay').classList.add('hidden');
+            }
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('usernameInput').value.trim();
+            const p = document.getElementById('passwordInput').value.trim();
+
+            if (u === ADMIN_USER && p === ADMIN_PASS) {
+                sessionStorage.setItem('admin_authenticated', 'true');
+                document.getElementById('authOverlay').classList.add('hidden');
+                showToast('Welcome Master Admin: Arvind Bishnoi');
+            } else {
+                alert('Invalid Master Admin Credentials!');
+            }
+        }
+
+        function logout() {
+            sessionStorage.removeItem('admin_authenticated');
+            document.getElementById('authOverlay').classList.remove('hidden');
+        }
+
+        function initFirebase() {
+            try {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(firebaseConfig);
+                }
+                database = firebase.database();
+                document.getElementById('connBadge').classList.remove('disconnected');
+                document.getElementById('connText').textContent = 'Firebase Connected';
+                listenForDevices();
+            } catch (err) {
+                console.error("Firebase init error:", err);
+                document.getElementById('connBadge').classList.add('disconnected');
+                document.getElementById('connText').textContent = 'Offline / Standby';
+            }
+        }
+
+        function listenForDevices() {
+            if (!database) return;
+            database.ref('devices').on('value', (snapshot) => {
+                devicesData = snapshot.val() || {};
+                renderDevices(devicesData);
+            });
+        }
+
+        function renderDevices(devices) {
+            const container = document.getElementById('deviceListContainer');
+            const tokens = Object.keys(devices);
+            document.getElementById('deviceCount').textContent = `${tokens.length} Online`;
+
+            if (tokens.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; color: var(--text-muted); padding: 2rem 1rem; font-size: 0.85rem;">
+                        <i class="fa-solid fa-satellite-dish" style="font-size: 1.5rem; margin-bottom: 0.5rem; display: block; opacity: 0.5;"></i>
+                        No active game sessions connected.<br>
+                        <small style="opacity: 0.7;">Launch app and tap version text 3 times</small>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = '';
+            tokens.forEach(token => {
+                const d = devices[token];
+                const isSelected = (selectedDeviceToken === token);
+                const item = document.createElement('div');
+                item.className = `device-item ${isSelected ? 'active' : ''}`;
+                item.onclick = () => selectDevice(token);
+
+                const activeColor = d.activeColor || 'red';
+                const colorBadgeClass = `badge-${activeColor.toLowerCase()}`;
+
+                item.innerHTML = `
+                    <div class="device-item-header">
+                        <span class="device-token">${token}</span>
+                        <span class="pill-badge ${colorBadgeClass}">${activeColor}</span>
+                    </div>
+                    <div class="device-model">
+                        <i class="fa-brands fa-android"></i> ${d.model || 'Android Device'} (${d.androidVersion || 'v14'})
+                    </div>
+                    <div class="device-meta">
+                        <span>Mode: ${d.gameMode || 'Normal'}</span>
+                        <span>Last Roll: <b>${d.lastRoll || '-'}</b></span>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+
+            // Default select the first device if none selected
+            if (!selectedDeviceToken && tokens.length > 0) {
+                selectDevice(tokens[0]);
+            }
+        }
+
+        function selectDevice(token) {
+            selectedDeviceToken = token;
+            document.getElementById('currentTargetToken').textContent = token;
+            renderDevices(devicesData);
+
+            if (database) {
+                database.ref(`live_controls/${token}`).on('value', (snap) => {
+                    const val = snap.val() || {};
+                    if (val.antiCheat !== undefined) {
+                        document.getElementById('toggleAntiCheat').checked = val.antiCheat;
+                    }
+                    if (val.autoSix !== undefined) {
+                        document.getElementById('toggleAutoSix').checked = val.autoSix;
+                    }
+                    if (val.lastRoll !== undefined) {
+                        document.getElementById('telLastRoll').textContent = val.lastRoll;
+                    }
+                });
+
+                if (devicesData[token]) {
+                    const d = devicesData[token];
+                    document.getElementById('telActiveColor').textContent = (d.activeColor || 'RED').toUpperCase();
+                    document.getElementById('telGameMode').textContent = d.gameMode || 'Normal';
+                }
+            }
+        }
+
+        function forceDiceValue(value) {
+            if (!selectedDeviceToken) {
+                alert('Please select an active target device first!');
+                return;
+            }
+            if (!database) return;
+
+            database.ref(`live_controls/${selectedDeviceToken}`).update({
+                forcedDice: value,
+                updatedAt: Date.now()
+            }).then(() => {
+                showToast(`Forced Dice [${value}] dispatched to ${selectedDeviceToken}`);
+            }).catch(err => {
+                showToast('Failed to dispatch dice override', true);
+            });
+        }
+
+        function updateModToggle(key, value) {
+            if (!selectedDeviceToken) return;
+            if (!database) return;
+
+            const updateObj = {};
+            updateObj[key] = value;
+            updateObj.updatedAt = Date.now();
+
+            database.ref(`live_controls/${selectedDeviceToken}`).update(updateObj).then(() => {
+                showToast(`${key} set to ${value}`);
+            });
+        }
+
+        function filterDevices() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = {};
+            Object.keys(devicesData).forEach(token => {
+                if (token.toLowerCase().includes(query)) {
+                    filtered[token] = devicesData[token];
+                }
+            });
+            renderDevices(filtered);
+        }
+
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('adminToast');
+            const text = document.getElementById('toastMessage');
+            text.textContent = msg;
+            toast.style.borderColor = isError ? 'var(--accent-red)' : 'var(--accent-blue)';
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
